@@ -1,0 +1,369 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>เก็บเงินห้อง — ตัวช่วยจัดการ</title>
+  <style>
+    :root{
+      --bg:#0b0c10;
+      --card:#151821;
+      --muted:#9aa3b2;
+      --text:#e8ecf1;
+      --accent:#6ee7b7;
+      --danger:#ff6b6b;
+      --warn:#fbbf24;
+      --border:#242b38;
+    }
+    [data-theme="light"]{
+      --bg:#f7fafc;
+      --card:#ffffff;
+      --muted:#586174;
+      --text:#0f172a;
+      --accent:#059669;
+      --danger:#dc2626;
+      --warn:#b45309;
+      --border:#e5e7eb;
+    }
+    *{box-sizing:border-box}
+    body{
+      margin:0; font-family:system-ui,-apple-system,Segoe UI,Roboto,Ubuntu,"Noto Sans Thai",sans-serif;
+      background:var(--bg); color:var(--text); line-height:1.6;
+    }
+    header{
+      padding:16px; border-bottom:1px solid var(--border); position:sticky; top:0; background:var(--bg); z-index:10;
+      display:flex; gap:12px; align-items:center; justify-content:space-between; flex-wrap:wrap;
+    }
+    .brand{display:flex;align-items:center;gap:10px;font-weight:700}
+    .brand .logo{
+      width:36px;height:36px;border-radius:10px;background:linear-gradient(135deg,var(--accent),#22d3ee);
+      display:grid;place-items:center;color:#003; font-weight:900;
+    }
+    .controls{display:flex;gap:8px;flex-wrap:wrap}
+    .btn{
+      border:1px solid var(--border); background:transparent; color:var(--text);
+      padding:8px 12px; border-radius:10px; cursor:pointer; font-weight:600;
+    }
+    .btn:hover{transform:translateY(-1px)}
+    .btn-primary{background:var(--accent); color:#003; border-color:transparent}
+    .btn-danger{background:var(--danger); color:#fff; border-color:transparent}
+    .btn-warn{background:var(--warn); color:#111; border-color:transparent}
+    main{max-width:1100px; margin:24px auto; padding:0 16px}
+    .grid{
+      display:grid; gap:16px;
+      grid-template-columns:repeat(12,1fr);
+    }
+    .card{
+      background:var(--card); border:1px solid var(--border); border-radius:14px; padding:16px;
+      box-shadow:0 10px 24px rgba(0,0,0,.18);
+    }
+    .span-4{grid-column:span 4}
+    .span-8{grid-column:span 8}
+    .span-12{grid-column:span 12}
+    @media (max-width: 880px){
+      .span-4,.span-8{grid-column:span 12}
+    }
+    label{display:block; font-weight:700; margin-bottom:6px}
+    input,select{
+      width:100%; padding:10px 12px; border-radius:10px; border:1px solid var(--border);
+      background:transparent; color:var(--text)
+    }
+    input::placeholder{color:var(--muted)}
+    table{width:100%; border-collapse:collapse; font-size:14px}
+    th,td{padding:10px; border-bottom:1px solid var(--border); text-align:left}
+    th{font-size:12px; text-transform:uppercase; letter-spacing:.04em; color:var(--muted)}
+    .muted{color:var(--muted)}
+    .pill{display:inline-block; padding:4px 8px; border-radius:999px; font-weight:700; font-size:12px}
+    .pill-ok{background:rgba(110,231,183,.15); color:var(--accent)}
+    .pill-warn{background:rgba(251,191,36,.15); color:var(--warn)}
+    .pill-bad{background:rgba(220,38,38,.15); color:var(--danger)}
+    .flex{display:flex; gap:8px; align-items:center}
+    .right{margin-left:auto}
+    .divider{height:1px; background:var(--border); margin:12px 0}
+    small{color:var(--muted)}
+    .sum{font-size:28px; font-weight:900}
+    .nowrap{white-space:nowrap}
+  </style>
+</head>
+<body>
+  <header>
+    <div class="brand">
+      <div class="logo">฿</div>
+      <div>
+        <div>เก็บเงินห้อง</div>
+        <small id="periodLabel" class="muted">รอบเดือน - ยังไม่ตั้งค่า</small>
+      </div>
+    </div>
+    <div class="controls">
+      <button class="btn" id="toggleTheme">สลับโหมด</button>
+      <button class="btn" id="exportCsv">ส่งออก CSV</button>
+      <button class="btn-warn btn" id="newCycle">เริ่มรอบใหม่</button>
+      <button class="btn-danger btn" id="resetAll">ล้างข้อมูลทั้งหมด</button>
+    </div>
+  </header>
+
+  <main>
+    <div class="grid">
+      <section class="card span-4">
+        <h3 style="margin-top:0">ตั้งค่ารอบการเก็บเงิน</h3>
+        <div class="divider"></div>
+        <div style="display:grid; gap:10px">
+          <div>
+            <label>ชื่อรอบ/เดือน</label>
+            <input id="period" placeholder="เช่น ส.ค. 2568 / สิงหาคม 2025" />
+          </div>
+          <div>
+            <label>ค่าใช้จ่ายต่อคน (บาท)</label>
+            <input id="amountPerPerson" type="number" inputmode="decimal" min="0" step="1" placeholder="เช่น 200" />
+          </div>
+          <button class="btn btn-primary" id="saveConfig">บันทึกการตั้งค่า</button>
+        </div>
+        <div class="divider"></div>
+        <small>เคล็ดลับ: สามารถเริ่มรอบใหม่ได้ โดยสมาชิกเดิมยังคงอยู่ แต่สถานะชำระถูกรีเซ็ต</small>
+      </section>
+
+      <section class="card span-8">
+        <h3 style="margin-top:0">สมาชิก</h3>
+        <div class="flex" style="margin-bottom:10px">
+          <input id="memberName" placeholder="เพิ่มชื่อสมาชิก เช่น เบียร์, โฟล์ค" />
+          <button class="btn btn-primary" id="addMember">เพิ่ม</button>
+          <span class="right muted">ดับเบิลคลิกที่ชื่อเพื่อแก้ไข</span>
+        </div>
+        <div class="divider"></div>
+        <div style="overflow:auto">
+          <table id="memberTable" aria-label="ตารางสมาชิก">
+            <thead>
+              <tr>
+                <th>ชื่อ</th>
+                <th class="nowrap">ต้องจ่าย (฿)</th>
+                <th class="nowrap">จ่ายแล้ว (฿)</th>
+                <th>คงเหลือ</th>
+                <th>อัปเดตล่าสุด</th>
+                <th>การทำรายการ</th>
+              </tr>
+            </thead>
+            <tbody></tbody>
+            <tfoot>
+              <tr>
+                <th>รวม</th>
+                <th id="totalDue" class="nowrap">0</th>
+                <th id="totalPaid" class="nowrap">0</th>
+                <th id="totalRemain" class="nowrap">0</th>
+                <th></th>
+                <th></th>
+              </tr>
+            </tfoot>
+          </table>
+        </div>
+      </section>
+
+      <section class="card span-12">
+        <h3 style="margin-top:0">สรุปรอบนี้</h3>
+        <div class="grid">
+          <div class="span-4">
+            <div class="muted">ยอดต้องเก็บทั้งหมด</div>
+            <div class="sum" id="sumDue">฿0</div>
+          </div>
+          <div class="span-4">
+            <div class="muted">เก็บได้แล้ว</div>
+            <div class="sum" id="sumPaid">฿0</div>
+          </div>
+          <div class="span-4">
+            <div class="muted">คงเหลือ</div>
+            <div class="sum" id="sumRemain">฿0</div>
+          </div>
+        </div>
+      </section>
+    </div>
+  </main>
+
+  <template id="rowTemplate">
+    <tr>
+      <td class="nameCell"></td>
+      <td class="dueCell nowrap"></td>
+      <td class="paidCell nowrap"></td>
+      <td class="remainCell"></td>
+      <td class="updatedCell muted"></td>
+      <td>
+        <div class="flex">
+          <input type="number" min="0" step="1" placeholder="จำนวน (฿)" class="payInput" style="width:120px" />
+          <button class="btn btn-primary payBtn">บันทึก</button>
+          <button class="btn btn" style="border-style:dashed" title="ชำระเต็มจำนวน" data-full>เต็ม</button>
+          <button class="btn btn-danger delBtn">ลบ</button>
+        </div>
+      </td>
+    </tr>
+  </template>
+
+  <script>
+    const $ = (s, root=document)=>root.querySelector(s);
+    const $$ = (s, root=document)=>Array.from(root.querySelectorAll(s));
+
+    const storeKey = "room-collector.v1";
+    let state = {
+      period: "",
+      amountPerPerson: 0,
+      members: [] // {id, name, paid, updatedAt}
+    };
+
+    const fmtMoney = n => Number(n||0).toLocaleString('th-TH', {maximumFractionDigits:0});
+    const nowStr = ()=> new Date().toLocaleString('th-TH');
+
+    function load(){
+      try{
+        const raw = localStorage.getItem(storeKey);
+        if(raw){ state = JSON.parse(raw); }
+      }catch(e){ console.warn(e); }
+      renderAll();
+    }
+    function save(){
+      localStorage.setItem(storeKey, JSON.stringify(state));
+      renderSummary();
+    }
+
+    function renderAll(){
+      $("#period").value = state.period || "";
+      $("#amountPerPerson").value = state.amountPerPerson || 0;
+      $("#periodLabel").textContent = state.period ? ("รอบ: " + state.period) : "รอบเดือน - ยังไม่ตั้งค่า";
+      renderTable();
+      renderSummary();
+    }
+
+    function renderSummary(){
+      const due = state.members.length * (Number(state.amountPerPerson)||0);
+      const paid = state.members.reduce((s,m)=>s + Number(m.paid||0), 0);
+      const remain = Math.max(due - paid, 0);
+      $("#sumDue").textContent = "฿" + fmtMoney(due);
+      $("#sumPaid").textContent = "฿" + fmtMoney(paid);
+      $("#sumRemain").textContent = "฿" + fmtMoney(remain);
+      $("#totalDue").textContent = fmtMoney(due);
+      $("#totalPaid").textContent = fmtMoney(paid);
+      $("#totalRemain").textContent = fmtMoney(remain);
+    }
+
+    function renderTable(){
+      const tbody = $("#memberTable tbody");
+      tbody.innerHTML = "";
+      const tpl = $("#rowTemplate");
+      for(const m of state.members){
+        const tr = tpl.content.firstElementChild.cloneNode(true);
+        const due = Number(state.amountPerPerson||0);
+        const remain = Math.max(due - Number(m.paid||0), 0);
+
+        const nameCell = $(".nameCell", tr);
+        nameCell.textContent = m.name;
+        nameCell.title = "ดับเบิลคลิกเพื่อแก้ไขชื่อ";
+        nameCell.addEventListener("dblclick", () => {
+          const newName = prompt("แก้ไขชื่อสมาชิก", m.name);
+          if(newName && newName.trim()){
+            m.name = newName.trim();
+            m.updatedAt = nowStr();
+            save(); renderAll();
+          }
+        });
+
+        $(".dueCell", tr).innerHTML = fmtMoney(due) + " " + (remain === 0 ? '<span class="pill pill-ok">จ่ายครบ</span>' : (m.paid ? '<span class="pill pill-warn">ค้างบางส่วน</span>' : '<span class="pill pill-bad">ยังไม่จ่าย</span>'));
+        $(".paidCell", tr).textContent = fmtMoney(m.paid||0);
+        $(".remainCell", tr).textContent = "฿" + fmtMoney(remain);
+        $(".updatedCell", tr).textContent = m.updatedAt || "-";
+
+        const payInput = $(".payInput", tr);
+        const payBtn = $(".payBtn", tr);
+        const fullBtn = $("[data-full]", tr);
+        const delBtn = $(".delBtn", tr);
+
+        payBtn.addEventListener("click", () => {
+          const val = Number(payInput.value||0);
+          if(val <= 0){ alert("กรุณาใส่จำนวนเงินให้ถูกต้อง"); return; }
+          m.paid = Number(m.paid||0) + val;
+          m.updatedAt = nowStr();
+          save(); renderAll();
+          payInput.value="";
+        });
+        fullBtn.addEventListener("click", () => {
+          const due = Number(state.amountPerPerson||0);
+          m.paid = due;
+          m.updatedAt = nowStr();
+          save(); renderAll();
+        });
+        delBtn.addEventListener("click", () => {
+          if(confirm(`ลบสมาชิก ${m.name}?`)){
+            state.members = state.members.filter(x => x.id !== m.id);
+            save(); renderAll();
+          }
+        });
+
+        tbody.appendChild(tr);
+      }
+    }
+
+    // Actions
+    $("#saveConfig").addEventListener("click", () => {
+      state.period = $("#period").value.trim();
+      state.amountPerPerson = Number($("#amountPerPerson").value||0);
+      if(!state.period){ alert("กรุณาใส่ชื่อรอบ/เดือน"); return; }
+      if(state.amountPerPerson <= 0){ alert("กรุณาใส่ค่าใช้จ่ายต่อคนให้ถูกต้อง"); return; }
+      save(); renderAll();
+    });
+
+    $("#addMember").addEventListener("click", () => {
+      const name = $("#memberName").value.trim();
+      if(!name){ alert("กรุณาใส่ชื่อสมาชิก"); return; }
+      const id = crypto.randomUUID ? crypto.randomUUID() : String(Date.now())+Math.random();
+      state.members.push({id, name, paid:0, updatedAt: nowStr()});
+      $("#memberName").value="";
+      save(); renderAll();
+    });
+
+    $("#exportCsv").addEventListener("click", () => {
+      const header = ["รอบ","ชื่อ","ต้องจ่าย","จ่ายแล้ว","คงเหลือ","อัปเดตล่าสุด"];
+      const rows = state.members.map(m => {
+        const due = Number(state.amountPerPerson||0);
+        const remain = Math.max(due - Number(m.paid||0), 0);
+        return [state.period, m.name, due, m.paid||0, remain, m.updatedAt||""];
+      });
+      const all = [header, ...rows].map(r=>r.map(x=>`"${String(x).replace(/"/g,'""')}"`).join(",")).join("\n");
+      const blob = new Blob([all], {type:"text/csv;charset=utf-8;"});
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = `เก็บเงินห้อง-${state.period||"export"}.csv`;
+      a.click();
+      URL.revokeObjectURL(url);
+    });
+
+    $("#newCycle").addEventListener("click", () => {
+      if(!state.members.length){ alert("ยังไม่มีสมาชิก"); return; }
+      if(confirm("เริ่มรอบใหม่? จะรีเซ็ตยอดชำระของสมาชิกทั้งหมด แต่รายชื่อยังอยู่")){
+        state.members = state.members.map(m=>({ ...m, paid:0, updatedAt: nowStr() }));
+        save(); renderAll();
+      }
+    });
+
+    $("#resetAll").addEventListener("click", () => {
+      if(confirm("ล้างข้อมูลทั้งหมด? ข้อมูลทุกอย่างจะหายไป")){
+        state = { period:"", amountPerPerson:0, members:[] };
+        save(); renderAll();
+      }
+    });
+
+    // Theme
+    const themeKey = "room-collector.theme";
+    function applyTheme(theme){
+      document.documentElement.setAttribute("data-theme", theme);
+      localStorage.setItem(themeKey, theme);
+    }
+    $("#toggleTheme").addEventListener("click", () => {
+      const cur = localStorage.getItem(themeKey) || "dark";
+      applyTheme(cur === "dark" ? "light" : "dark");
+    });
+    (function initTheme(){
+      const t = localStorage.getItem(themeKey) || "dark";
+      applyTheme(t);
+    })();
+
+    // Init
+    load();
+  </script>
+</body>
+</html>
